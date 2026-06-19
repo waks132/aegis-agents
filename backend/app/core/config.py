@@ -1,0 +1,55 @@
+from __future__ import annotations
+
+from functools import lru_cache
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """Application settings, overridable via environment / .env."""
+
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+
+    # --- App ---
+    APP_NAME: str = "Aegis Agents"
+    ENVIRONMENT: str = "development"
+    DEBUG: bool = True
+    API_PREFIX: str = "/api/v1"
+
+    # --- Security / JWT ---
+    # NOTE: generate a strong secret in production (e.g. `openssl rand -hex 32`).
+    JWT_SECRET: str = "dev-insecure-secret-change-me-please-0123456789abcdef"
+    JWT_ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
+    REFRESH_TOKEN_EXPIRE_DAYS: int = 7
+    MAX_LOGIN_ATTEMPTS: int = 5
+    LOCKOUT_MINUTES: int = 15
+
+    # --- Database ---
+    # Defaults to SQLite so the app runs with zero external dependencies.
+    # In docker-compose this is overridden with a Postgres async URL.
+    DATABASE_URL: str = "sqlite+aiosqlite:///./aegis.db"
+
+    # --- Cache / Redis ---
+    # "memory://" uses an in-process fake Redis (no server needed for dev/tests).
+    REDIS_URL: str = "memory://"
+
+    # --- Policy engine (OPA) ---
+    # When unset, PolicyService falls back to a built-in evaluator (no sidecar needed).
+    OPA_SIDECAR_URL: str = ""
+
+    # --- CORS ---
+    CORS_ORIGINS: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
+
+    @property
+    def is_sqlite(self) -> bool:
+        return self.DATABASE_URL.startswith("sqlite")
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
+
+
+settings = get_settings()
