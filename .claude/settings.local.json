@@ -1,9 +1,0 @@
-{
-  "permissions": {
-    "allow": [
-      "PowerShell($gh = Get-Command gh -ErrorAction SilentlyContinue; if \\($gh\\) { $gh.Source } else { \"gh not in PATH\" }; \"--- winget ---\"; \\(Get-Command winget -ErrorAction SilentlyContinue\\).Source; \"--- gh common path ---\"; Test-Path \"$env:ProgramFiles\\\\GitHub CLI\\\\gh.exe\")",
-      "PowerShell(winget install --id GitHub.cli -e --silent --accept-source-agreements --accept-package-agreements)",
-      "PowerShell($paths = @\\(\"$env:ProgramFiles\\\\GitHub CLI\\\\gh.exe\", \"$env:LOCALAPPDATA\\\\Microsoft\\\\WinGet\\\\Links\\\\gh.exe\"\\); foreach\\($p in $paths\\){ if\\(Test-Path $p\\){ \"FOUND: $p\"; & $p --version | Select-Object -First 1 } }; \"--- auth ---\"; $gh = \\(Get-Command gh -ErrorAction SilentlyContinue\\).Source; if\\(-not $gh\\){ $gh = \"$env:ProgramFiles\\\\GitHub CLI\\\\gh.exe\" }; & $gh auth status 2>&1 | Select-Object -First 4)"
-    ]
-  }
-}
