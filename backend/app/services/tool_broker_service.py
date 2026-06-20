@@ -58,14 +58,18 @@ class ToolBrokerService:
         *,
         tool_key: str,
         payload: dict[str, Any],
-        agent_version_id: str,
+        agent_version_id: str | None,
         policy_context: dict[str, Any],
+        enforce_binding: bool = True,
     ) -> dict[str, Any]:
         tool = await self._load_tool(tool_key)
         if not tool:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tool not found or inactive")
 
-        await self._assert_binding(agent_version_id=agent_version_id, tool_id=tool.id)
+        # Agent runs require the tool to be bound to the agent version; workspace-scoped
+        # callers (e.g. the MCP server) skip binding but still pass policy + validation.
+        if enforce_binding:
+            await self._assert_binding(agent_version_id=agent_version_id, tool_id=tool.id)
         self._validate_input(tool, payload)
         await self.policy.authorize_tool_execution(
             user_role=policy_context["user_role"],

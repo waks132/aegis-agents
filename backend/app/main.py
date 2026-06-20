@@ -38,7 +38,7 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
 
-    from app.api.routers import agents, approvals, auth, health, runs, soul, tools
+    from app.api.routers import agents, approvals, auth, health, mcp, runs, soul, tools
 
     app.include_router(health.router, prefix=settings.API_PREFIX)
     app.include_router(auth.router, prefix=settings.API_PREFIX)
@@ -47,6 +47,7 @@ def create_app() -> FastAPI:
     app.include_router(tools.router, prefix=settings.API_PREFIX)
     app.include_router(soul.router, prefix=settings.API_PREFIX)
     app.include_router(approvals.router, prefix=settings.API_PREFIX)
+    app.include_router(mcp.router, prefix=settings.API_PREFIX)
 
     return app
 

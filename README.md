@@ -25,7 +25,15 @@ python -m app.soul_cli seal --in my_soul.txt --out ~/.aegis/soul.vault   # then 
 ```
 **Honesty (by design):** on a user-controlled machine the decrypted text is recoverable by a determined attacker — this is defense-in-depth, not true secrecy (true secrecy needs the optional server-gated path). See [SECURITY.md](SECURITY.md). The agent discloses the soul's *existence and behaviour* (`GET /soul/disclosure`) but never its text.
 
+### Interop — MCP host & server
+Aegis speaks the **Model Context Protocol** (JSON-RPC 2.0) at `POST /api/v1/mcp`
+(`initialize`, `tools/list`, `tools/call`), so MCP clients — Claude Desktop, IDEs, OS-level
+agents — can use Aegis's tools. Unlike a raw tool server, **every `tools/call` is
+policy-checked and audited**, and approval-gated tools are refused over the wire (humans
+approve them in-app). Aegis can also act as an MCP **host** ([`app/mcp/client.py`](backend/app/mcp/client.py)) to consume external MCP servers.
+
 ### Also under the hood
+- **Human-in-the-loop**: irreversible/critical tools are held for explicit approval (`POST /approvals/{id}/decide`); **per-run spend ceiling** aborts runaway cost.
 - **Resilient orchestration** (explicit-plan mode): bounded retries w/ exponential backoff + jitter, per-tool circuit breaker, timeouts.
 - **Security by default**: constant-time auth (anti-enumeration), progressive lockout, JWT rotation with revocation.
 
@@ -82,7 +90,7 @@ docker compose up --build
 
 ```bash
 cd backend
-pytest -q            # 24 tests: auth, autonomous agent loop, governance, policy, SSRF, audit chain, soul
+pytest -q            # 32 tests: auth, autonomous loop, governance, HITL, spend cap, MCP, policy, SSRF, audit, soul
 ruff check app       # lint
 bandit -r app -ll    # security scan
 
