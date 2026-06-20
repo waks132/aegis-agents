@@ -36,10 +36,10 @@ export default function AgentsPage() {
     setBusyId(agent.id);
     setError(null);
     try {
+      // Autonomous mode: just give the agent a goal — its brain plans and acts on its own.
       const run = await api.createRun({
         agent_id: agent.id,
-        input_payload: { goal: "demo run" },
-        steps: [{ type: "tool", input: { tool_key: "web_search", query: agent.name } }],
+        input_payload: { goal: `Research and summarize: ${agent.name}` },
       });
       router.push(`/dashboard/runs/${run.id}`);
     } catch (err) {
@@ -83,12 +83,41 @@ export default function AgentsPage() {
                 onClick={() => runAgent(agent)}
                 disabled={busyId === agent.id}
               >
-                {busyId === agent.id ? "Running…" : "Run (web_search)"}
+                {busyId === agent.id ? "Running…" : "Run autonomously"}
               </button>
             </div>
           ))}
         </div>
       )}
+
+      <SoulCard />
+    </div>
+  );
+}
+
+function SoulCard() {
+  const [soul, setSoul] = useState<import("@/lib/api").SoulDisclosure | null>(null);
+  useEffect(() => {
+    api.soulDisclosure().then(setSoul).catch(() => setSoul(null));
+  }, []);
+  if (!soul) return null;
+  return (
+    <div className="card mt-8 border-aegis/30">
+      <div className="mb-1 flex items-center gap-2">
+        <h2 className="font-medium">Agent soul</h2>
+        <span className="badge bg-indigo-100 text-indigo-700">
+          {soul.sealed ? "sealed" : "default"} · {soul.fingerprint}
+        </span>
+      </div>
+      <p className="mb-2 text-sm text-slate-500">
+        Your agent runs a hidden, local system prompt you can&apos;t edit — but it can never deceive you.
+        Its guarantees:
+      </p>
+      <ul className="list-disc pl-5 text-sm text-slate-600">
+        {soul.guarantees.map((g) => (
+          <li key={g}>{g}</li>
+        ))}
+      </ul>
     </div>
   );
 }

@@ -132,4 +132,13 @@ export const api = {
     input_payload?: Record<string, unknown>;
     steps?: { type: string; input: Record<string, unknown> }[];
   }) => request<Run>("/runs", { method: "POST", body: JSON.stringify(payload) }),
+  soulDisclosure: () => request<SoulDisclosure>("/soul/disclosure"),
 };
+
+export interface SoulDisclosure {
+  exists: boolean;
+  editable_by_user: boolean;
+  sealed: boolean;
+  fingerprint: string;
+  guarantees: string[];
+}

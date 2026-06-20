@@ -9,10 +9,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import WorkspaceContext, get_redis, get_workspace_context
 from app.core.db import get_db
-from app.models.agent import Agent
+from app.llm import ToolSpec, get_provider
+from app.models.agent import Agent, AgentToolBinding, AgentVersion
 from app.models.run import Run
 from app.models.run_step import RunStep
+from app.models.tool import Tool
 from app.schemas.run import RunCreate, RunDetailResponse, RunResponse, RunStepResponse
+from app.services.agent_loop import AgentLoopService
+from app.services.audit_service import AuditService
 from app.services.circuit_breaker import RedisCircuitBreaker
 from app.services.orchestration_service import OrchestrationService
 from app.services.policy_service import PolicyService
@@ -48,12 +52,58 @@ async def create_run(
 
     policy = PolicyService(redis)
     broker = ToolBrokerService(db, policy)
-    orchestrator = OrchestrationService(db, broker)
-
-    steps_plan = [s.model_dump() for s in payload.steps]
-    await orchestrator.plan_and_start(run=run, steps_plan=steps_plan)
-
     policy_context = {"user_role": ctx.role, "workspace_plan": ctx.workspace.plan}
+
+    if payload.steps:
+        plan = [s.model_dump() for s in payload.steps]
+        await _run_explicit_plan(db, redis, run, agent, plan, broker, policy_context)
+    else:
+        await _run_autonomous(db, run, agent, broker, policy_context)
+
+    return await _serialize_run(db, run)
+
+
+async def _run_autonomous(
+    db: AsyncSession, run: Run, agent: Agent, broker: ToolBrokerService, policy_context: dict
+) -> None:
+    """Default mode: let the agent's brain plan and act on its own (the 'claw' loop)."""
+    provider = get_provider()  # 400s early if a real provider is selected without a key
+    version = await db.get(AgentVersion, agent.latest_version_id)
+    tools = await _agent_tools(db, agent.latest_version_id)
+
+    run.status = "running"
+    run.started_at = datetime.now(UTC)
+    await db.flush()
+
+    audit = AuditService(
+        db, workspace_id=run.workspace_id, actor_user_id=run.triggered_by, actor_type="agent"
+    )
+    loop = AgentLoopService(db, broker, provider, audit=audit)
+    try:
+        result = await loop.run(
+            run=run, agent_version=version, tools=tools, policy_context=policy_context
+        )
+        run.output_payload = result
+        run.status = "completed"
+    except HTTPException as exc:
+        run.status = "failed"
+        run.output_payload = {"error": str(exc.detail)}
+    run.completed_at = datetime.now(UTC)
+    await db.flush()
+
+
+async def _run_explicit_plan(
+    db: AsyncSession,
+    redis,
+    run: Run,
+    agent: Agent,
+    steps_plan: list[dict],
+    broker: ToolBrokerService,
+    policy_context: dict,
+) -> None:
+    """Legacy mode: execute a caller-supplied step plan with resilience."""
+    orchestrator = OrchestrationService(db, broker)
+    await orchestrator.plan_and_start(run=run, steps_plan=steps_plan)
     steps = (
         await db.scalars(select(RunStep).where(RunStep.run_id == run.id).order_by(RunStep.step_order))
     ).all()
@@ -78,7 +128,18 @@ async def create_run(
     run.completed_at = datetime.now(UTC)
     await db.flush()
 
-    return await _serialize_run(db, run)
+
+async def _agent_tools(db: AsyncSession, agent_version_id: uuid.UUID) -> list[ToolSpec]:
+    rows = await db.scalars(
+        select(Tool)
+        .join(AgentToolBinding, AgentToolBinding.tool_id == Tool.id)
+        .where(AgentToolBinding.agent_version_id == agent_version_id, Tool.is_active.is_(True))
+    )
+    specs: list[ToolSpec] = []
+    for tool in rows.all():
+        schema = (tool.schema_json or {}).get("input_schema", {"type": "object", "properties": {}})
+        specs.append(ToolSpec(name=tool.key, description=tool.description or tool.name, input_schema=schema))
+    return specs
 
 
 @router.get("", response_model=list[RunResponse])

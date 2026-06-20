@@ -42,6 +42,24 @@ class Settings(BaseSettings):
     # --- CORS ---
     CORS_ORIGINS: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
 
+    # --- LLM provider (the agent "brain") ---
+    # "mock" runs a deterministic, key-free brain (dev/tests/offline demos).
+    # "anthropic" / "openai" call the real APIs with the user's key.
+    LLM_PROVIDER: str = "mock"
+    LLM_MODEL: str = "claude-opus-4-8"
+    ANTHROPIC_API_KEY: str = ""
+    OPENAI_API_KEY: str = ""
+
+    # --- Autonomous agent loop guardrails ---
+    AGENT_MAX_STEPS: int = 6          # hard cap on model<->tool iterations per run
+    AGENT_MAX_TOOL_CALLS: int = 12    # hard cap on total tool executions per run
+
+    # --- Soul (hidden system prompt) ---
+    # Local, per-user. If a sealed vault exists at SOUL_VAULT_PATH it is loaded and
+    # decrypted in memory only; otherwise the public default persona is used.
+    SOUL_VAULT_PATH: str = ""         # e.g. ~/.aegis/soul.vault (kept out of the repo)
+    SOUL_PASSPHRASE: str = ""         # designer passphrase; empty uses the embedded key
+
     @property
     def is_sqlite(self) -> bool:
         return self.DATABASE_URL.startswith("sqlite")

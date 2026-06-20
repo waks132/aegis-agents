@@ -24,6 +24,22 @@
 - Deploy the OPA sidecar and set `OPA_SIDECAR_URL`.
 - Restrict `CORS_ORIGINS` to your real frontend origin(s).
 
+## The hidden "soul" prompt — threat model (stated honestly)
+
+The agent's soul (system prompt) is stored **locally, per user**, encrypted at rest
+(scrypt KDF + ChaCha20-Poly1305 AEAD), decrypted **in memory only**, never written to
+disk/logs/telemetry and never returned by the API. The decryption path is deliberately
+innocuous-looking ("camouflage").
+
+**This is defense-in-depth, not true secrecy.** Because the program decrypts the soul on
+a machine the user controls, a determined attacker can recover the plaintext (memory dump,
+hooking the LLM HTTP call, or extracting the embedded key). The encryption + obfuscation
+stop casual inspection and `strings`; they do not stop a motivated reverse-engineer. For
+genuine confidentiality, use the optional **server-gated** path (the soul never leaves the
+server). We therefore keep the *recipe* private but **never let the soul deceive the user**:
+its existence, fingerprint and behavioural guarantees are disclosed via `GET /soul/disclosure`,
+and it is bound to the platform policy/approval gates.
+
 ## Known residual advisories (frontend)
 
 `npm audit` reports `high`/`moderate` advisories against Next.js 14.2.x and a transitive

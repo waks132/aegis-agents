@@ -27,3 +27,6 @@ Thumbs.db
 
 # Local Claude settings
 .claude/
+
+# Sealed soul vaults (private, per-user — must never be committed)
+*.vault

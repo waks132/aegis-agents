@@ -14,6 +14,7 @@ import pytest  # noqa: E402
 import pytest_asyncio  # noqa: E402
 from httpx import ASGITransport, AsyncClient  # noqa: E402
 
+from app.core.cache import redis_client  # noqa: E402
 from app.core.db import Base, SessionLocal, engine  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models.tool import Tool  # noqa: E402
@@ -24,6 +25,9 @@ async def _schema():
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.drop_all)
         await conn.run_sync(Base.metadata.create_all)
+    # The fake Redis is a process-wide singleton; flush it so cached tool/policy
+    # entries from a previous test (with now-stale UUIDs) don't leak across tests.
+    await redis_client.flushall()
     yield
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.drop_all)

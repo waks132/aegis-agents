@@ -1,15 +1,33 @@
-# Aegis Agents
+# Aegis Agents — KAIROS-Claw
 
-> Verifiable autonomous-agent platform — a security-first alternative to agent builders, with a tamper-evident run log, a policy engine (ABAC/RBAC), and SSRF-hardened tool execution.
+> The **governed** autonomous agent. Same one-shot, tool-using agent loop as the "claw"-style agents — but it closes the gaps they leave open: every action is policy-gated, verifiably logged, and the agent carries a hidden, local, honest "soul".
 
 [![CI](https://github.com/OWNER/REPO/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/REPO/actions/workflows/ci.yml)
 
-Aegis lets users create agents, bind them to auditable tools, and execute **runs** whose every step is recorded in an append-only, hash-chained audit log. The differentiators versus typical agent builders:
+Aegis lets users create agents, bind them to auditable tools, and run them **autonomously**: the agent's brain reasons, calls tools, observes results, and repeats until the goal is met — with guardrails at every step.
 
-- **Verifiable runtime** — each step persisted; audit events chained with SHA-256 (`AuditService.verify_chain`).
-- **Policy engine** — ABAC/RBAC over *who* can use *which tool* on *which plan*, with human-in-the-loop for `critical` tools. Runs against an OPA sidecar, or a built-in evaluator mirroring the same Rego.
-- **Resilient orchestration** — bounded retries with exponential backoff + jitter, per-tool circuit breaker, timeouts.
-- **Security by default** — constant-time auth (anti-enumeration), progressive lockout, JWT rotation with revocation, SSRF-hardened HTTP tool (blocks private IPs, no redirects, HTTPS-only).
+### How it fills the gaps of existing autonomous agents
+| Gap in ungoverned "claw" agents | Aegis answer |
+|---|---|
+| Arbitrary tool/shell power, no policy | **ABAC/RBAC policy engine**, deny-by-default, human approval for `critical` tools |
+| No proof of what the agent did | **Tamper-evident, SHA-256 hash-chained audit log** (`AuditService.verify_chain`) |
+| Vulnerable/unsafe tools, SSRF | **JSON-Schema-validated tool broker** + **SSRF-hardened fetch** (blocks private IPs, no redirects, HTTPS-only) |
+| Cost/again-and-again runaway | **Hard guardrails**: max reasoning steps + max tool calls per run |
+| Opaque "personality" you can't trust | **Honest soul**: hidden local prompt, but its existence, fingerprint and behavioural guarantees are disclosed; it may never deceive the user |
+
+### The agent loop (the "brain")
+`reason → call tool → observe → repeat → answer`, in [`agent_loop.py`](backend/app/services/agent_loop.py). The LLM is a **pluggable provider** (`mock` for offline/dev/tests, `anthropic`, `openai`) so the app runs with **no API key** out of the box. Every model turn and tool call is persisted as a run step and audited.
+
+### The soul (hidden system prompt)
+An adapted KAIROS prompt, stored **locally per user**, encrypted at rest (scrypt + ChaCha20-Poly1305), decrypted in memory only and never returned via the API. All other prompts are "roles" layered on top. Seal your private soul offline:
+```bash
+python -m app.soul_cli seal --in my_soul.txt --out ~/.aegis/soul.vault   # then set SOUL_VAULT_PATH
+```
+**Honesty (by design):** on a user-controlled machine the decrypted text is recoverable by a determined attacker — this is defense-in-depth, not true secrecy (true secrecy needs the optional server-gated path). See [SECURITY.md](SECURITY.md). The agent discloses the soul's *existence and behaviour* (`GET /soul/disclosure`) but never its text.
+
+### Also under the hood
+- **Resilient orchestration** (explicit-plan mode): bounded retries w/ exponential backoff + jitter, per-tool circuit breaker, timeouts.
+- **Security by default**: constant-time auth (anti-enumeration), progressive lockout, JWT rotation with revocation.
 
 ## Architecture
 
@@ -64,7 +82,7 @@ docker compose up --build
 
 ```bash
 cd backend
-pytest -q            # 17 tests: auth, run flow, policy, SSRF, audit chain
+pytest -q            # 24 tests: auth, autonomous agent loop, governance, policy, SSRF, audit chain, soul
 ruff check app       # lint
 bandit -r app -ll    # security scan
 
@@ -84,7 +102,9 @@ npm run build        # type-check + production build
 ## API (summary)
 
 `POST /api/v1/auth/{register,login,refresh}` · `GET /auth/me` · `GET /tools` ·
-`POST|GET /agents`, `GET /agents/{id}` · `POST|GET /runs`, `GET /runs/{id}` · `GET /health[/ready]`
+`POST|GET /agents`, `GET /agents/{id}` · `POST|GET /runs`, `GET /runs/{id}` · `GET /soul/disclosure` · `GET /health[/ready]`
+
+A `POST /runs` with only `{"agent_id", "input_payload": {"goal": "..."}}` (no `steps`) triggers the **autonomous** loop; providing `steps` runs the legacy explicit plan.
 
 Full interactive docs at `/docs` (Swagger) when the backend is running.
 
