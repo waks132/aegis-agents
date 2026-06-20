@@ -133,7 +133,24 @@ export const api = {
     steps?: { type: string; input: Record<string, unknown> }[];
   }) => request<Run>("/runs", { method: "POST", body: JSON.stringify(payload) }),
   soulDisclosure: () => request<SoulDisclosure>("/soul/disclosure"),
+  listApprovals: (runId: string) => request<Approval[]>(`/runs/${runId}/approvals`),
+  decideApproval: (approvalId: string, decision: "approve" | "reject", reason?: string) =>
+    request<Approval>(`/approvals/${approvalId}/decide`, {
+      method: "POST",
+      body: JSON.stringify({ decision, reason }),
+    }),
 };
+
+export interface Approval {
+  id: string;
+  run_id: string;
+  tool_key: string;
+  payload_summary: Record<string, unknown>;
+  status: string;
+  reason: string | null;
+  result: Record<string, unknown> | null;
+  created_at: string;
+}
 
 export interface SoulDisclosure {
   exists: boolean;

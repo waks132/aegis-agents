@@ -84,11 +84,13 @@ async def _run_autonomous(
             run=run, agent_version=version, tools=tools, policy_context=policy_context
         )
         run.output_payload = result
-        run.status = "completed"
+        # If the agent held actions for human approval, the run waits instead of completing.
+        run.status = "waiting" if result.get("pending_approvals") else "completed"
     except HTTPException as exc:
         run.status = "failed"
         run.output_payload = {"error": str(exc.detail)}
-    run.completed_at = datetime.now(UTC)
+    if run.status != "waiting":
+        run.completed_at = datetime.now(UTC)
     await db.flush()
 
 

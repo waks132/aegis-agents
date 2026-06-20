@@ -53,6 +53,7 @@ class Settings(BaseSettings):
     # --- Autonomous agent loop guardrails ---
     AGENT_MAX_STEPS: int = 6          # hard cap on model<->tool iterations per run
     AGENT_MAX_TOOL_CALLS: int = 12    # hard cap on total tool executions per run
+    AGENT_MAX_COST_CENTS: int = 100   # hard spend ceiling per run (estimated); negative = disabled
 
     # --- Soul (hidden system prompt) ---
     # Local, per-user. If a sealed vault exists at SOUL_VAULT_PATH it is loaded and

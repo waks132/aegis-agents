@@ -1,4 +1,5 @@
 from app.models.agent import Agent, AgentToolBinding, AgentVersion
+from app.models.approval import ApprovalRequest
 from app.models.audit import AuditEvent
 from app.models.run import Run
 from app.models.run_step import RunStep
@@ -10,6 +11,7 @@ __all__ = [
     "Agent",
     "AgentVersion",
     "AgentToolBinding",
+    "ApprovalRequest",
     "AuditEvent",
     "Run",
     "RunStep",

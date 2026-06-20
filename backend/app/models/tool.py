@@ -18,5 +18,8 @@ class Tool(UUIDMixin, TimestampMixin, Base):
     risk_level: Mapped[str] = mapped_column(String(20), default="medium", nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     is_builtin: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    # When true, the autonomous loop will NOT auto-execute this tool; it raises a
+    # human-in-the-loop approval request instead (irreversible / money / side effects).
+    requires_approval: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     schema_json: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
     egress_allowlist: Mapped[list] = mapped_column(JSON, default=list, nullable=False)

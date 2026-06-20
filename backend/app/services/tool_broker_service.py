@@ -30,6 +30,7 @@ class ToolDefinition:
     risk_level: str
     schema_json: dict[str, Any]
     egress_allowlist: list[str]
+    requires_approval: bool = False
 
 
 class ToolBrokerService:
@@ -42,7 +43,15 @@ class ToolBrokerService:
         self.executors: dict[str, Callable[[dict[str, Any], ToolDefinition], Awaitable[dict[str, Any]]]] = {
             "search": self._execute_web_search,
             "http": self._execute_http_fetch,
+            "notify": self._execute_notify,
         }
+
+    async def requires_approval(self, tool_key: str) -> bool:
+        tool = await self._load_tool(tool_key)
+        if not tool:
+            return False
+        # Critical-risk tools always require approval; others opt in via requires_approval.
+        return tool.requires_approval or tool.risk_level == "critical"
 
     async def execute(
         self,
@@ -93,6 +102,7 @@ class ToolBrokerService:
             risk_level=tool.risk_level,
             schema_json=tool.schema_json or {},
             egress_allowlist=list(tool.egress_allowlist or []),
+            requires_approval=bool(tool.requires_approval),
         )
         await redis_client.set(cache_key, json.dumps(asdict(definition)), ex=CACHE_TTL_SECONDS)
         return definition
@@ -135,3 +145,10 @@ class ToolBrokerService:
             raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Missing url")
         fetcher = SafeFetcher(SafeFetchConfig(allowed_domains=tuple(tool.egress_allowlist)))
         return await fetcher.fetch_text(url)
+
+    async def _execute_notify(self, payload: dict[str, Any], tool: ToolDefinition) -> dict[str, Any]:
+        """Side-effecting action stub (e.g. send a message). Typically requires_approval."""
+        message = str(payload.get("message", "")).strip()
+        if not message:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Missing message")
+        return {"delivered": True, "to": payload.get("to", "user"), "message": message[:2000]}

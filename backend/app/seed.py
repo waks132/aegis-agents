@@ -44,6 +44,24 @@ BUILTIN_TOOLS = [
         },
         "egress_allowlist": ["example.com"],
     },
+    {
+        "key": "send_message",
+        "name": "Send Message",
+        "description": "Send a message on the user's behalf (side-effecting; needs approval).",
+        "category": "notify",
+        # Approval is orthogonal to risk: a low-risk action can still demand a human gate.
+        "risk_level": "low",
+        "is_builtin": True,
+        "requires_approval": True,
+        "schema_json": {
+            "input_schema": {
+                "type": "object",
+                "properties": {"to": {"type": "string"}, "message": {"type": "string"}},
+                "required": ["message"],
+            }
+        },
+        "egress_allowlist": [],
+    },
 ]
 
 
