@@ -41,7 +41,7 @@ export default function AgentsPage() {
         agent_id: agent.id,
         input_payload: { goal: `Research and summarize: ${agent.name}` },
       });
-      router.push(`/dashboard/runs/${run.id}`);
+      router.push(`/dashboard/run?id=${run.id}`);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Run failed");
     } finally {

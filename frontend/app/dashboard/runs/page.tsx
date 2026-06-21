@@ -37,7 +37,7 @@ export default function RunsPage() {
           {runs.map((run) => (
             <Link
               key={run.id}
-              href={`/dashboard/runs/${run.id}`}
+              href={`/dashboard/run?id=${run.id}`}
               className="card flex items-center justify-between hover:border-aegis"
             >
               <span className="font-mono text-sm text-slate-600">{run.id.slice(0, 8)}</span>

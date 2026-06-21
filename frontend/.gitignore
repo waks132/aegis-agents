@@ -5,3 +5,12 @@ out/
 .env*.local
 *.tsbuildinfo
 next-env.d.ts
+
+# Tauri build artifacts
+src-tauri/target/
+src-tauri/gen/
+src-tauri/binaries/*
+!src-tauri/binaries/README.md
+# Generated app icons (run `npm run tauri icon <src.png>`)
+src-tauri/icons/*
+!src-tauri/icons/README.md

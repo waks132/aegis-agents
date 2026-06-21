@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import { Approval, api, ApiError, Run } from "@/lib/api";
 
 const STATUS_COLORS: Record<string, string> = {
@@ -13,15 +13,25 @@ const STATUS_COLORS: Record<string, string> = {
   queued: "bg-slate-100 text-slate-600",
 };
 
+// Query-param route (/dashboard/run?id=...) so the app builds as a fully static export
+// for the Tauri desktop bundle (no server-rendered dynamic path segments).
 export default function RunDetailPage() {
-  const params = useParams<{ id: string }>();
-  const runId = params.id;
+  return (
+    <Suspense fallback={<p className="text-slate-500">Loading…</p>}>
+      <RunDetail />
+    </Suspense>
+  );
+}
+
+function RunDetail() {
+  const runId = useSearchParams().get("id") ?? "";
   const [run, setRun] = useState<Run | null>(null);
   const [approvals, setApprovals] = useState<Approval[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
   const load = useCallback(async () => {
+    if (!runId) return;
     try {
       const [r, a] = await Promise.all([api.getRun(runId), api.listApprovals(runId)]);
       setRun(r);
@@ -62,9 +72,7 @@ export default function RunDetailPage() {
       <div className="mt-4 mb-6 flex items-center gap-3">
         <h1 className="font-mono text-xl">{run.id.slice(0, 8)}</h1>
         <span className={`badge ${STATUS_COLORS[run.status] ?? "bg-slate-100"}`}>{run.status}</span>
-        {cost != null && (
-          <span className="text-sm text-slate-500">est. cost: {(cost / 100).toFixed(4)} ¢→$</span>
-        )}
+        {cost != null && <span className="text-sm text-slate-500">est. cost: {cost.toFixed(3)} ¢</span>}
       </div>
 
       {pending.length > 0 && (

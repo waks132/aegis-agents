@@ -78,6 +78,21 @@ npm run dev                                        # http://localhost:3000
 
 Then open http://localhost:3000, sign up, create an agent bound to `web_search`, and run it.
 
+## Desktop app (one-click, no console)
+
+For non-technical users: package everything as a **one-click desktop installer** (Tauri 2
+shell + the FastAPI backend bundled as a PyInstaller sidecar). The user double-clicks,
+launches, and enters an API key in the UI — no terminal, no Docker. The backend runs
+loopback-only with a per-install secret; the UI is a static export pointed at it.
+
+```bash
+pwsh desktop/build_sidecar.ps1     # build the backend sidecar (or .sh on macOS/Linux)
+cd frontend && npm install && npm run tauri:build
+```
+
+Full guide + architecture: [desktop/README.md](desktop/README.md). (Requires a one-time
+Rust + Tauri toolchain install.)
+
 ## Full stack (Docker)
 
 Brings up Postgres (schema auto-loaded), Redis, OPA, backend and frontend:
