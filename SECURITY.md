@@ -40,15 +40,11 @@ server). We therefore keep the *recipe* private but **never let the soul deceive
 its existence, fingerprint and behavioural guarantees are disclosed via `GET /soul/disclosure`,
 and it is bound to the platform policy/approval gates.
 
-## Known residual advisories (frontend)
+## Frontend dependency advisories
 
-`npm audit` reports `high`/`moderate` advisories against Next.js 14.2.x and a transitive
-`postcss`. These concern Server Actions / Server Components DoS, the Image Optimizer,
-rewrites and i18n middleware — **none of which this client-rendered app uses**, so the
-practical exposure is low. The complete fix requires upgrading to Next.js 16
-(React 19, async route `params`), tracked as a follow-up migration. The critical
-middleware authorization-bypass advisory (GHSA-f82v-jwr5-mffw) **is** fixed on the pinned
-14.2.33.
+The frontend is on **Next.js 16 + React 19**; `npm audit` reports **0 vulnerabilities**.
+A transitive `postcss` advisory bundled inside Next is pinned out via an `overrides` entry
+in `frontend/package.json`. CI runs `npm audit --audit-level=high` on every push.
 
 ## Reporting
 

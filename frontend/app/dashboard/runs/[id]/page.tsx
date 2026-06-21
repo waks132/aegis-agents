@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Approval, api, ApiError, Run } from "@/lib/api";
 
@@ -12,7 +13,9 @@ const STATUS_COLORS: Record<string, string> = {
   queued: "bg-slate-100 text-slate-600",
 };
 
-export default function RunDetailPage({ params }: { params: { id: string } }) {
+export default function RunDetailPage() {
+  const params = useParams<{ id: string }>();
+  const runId = params.id;
   const [run, setRun] = useState<Run | null>(null);
   const [approvals, setApprovals] = useState<Approval[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -20,13 +23,13 @@ export default function RunDetailPage({ params }: { params: { id: string } }) {
 
   const load = useCallback(async () => {
     try {
-      const [r, a] = await Promise.all([api.getRun(params.id), api.listApprovals(params.id)]);
+      const [r, a] = await Promise.all([api.getRun(runId), api.listApprovals(runId)]);
       setRun(r);
       setApprovals(a);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Failed to load run");
     }
-  }, [params.id]);
+  }, [runId]);
 
   useEffect(() => {
     load();
